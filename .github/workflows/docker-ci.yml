@@ -30,6 +30,25 @@ jobs:
     - name: Build Docker image
       run: docker build -t anime-news-quiz-bot .
 
+    - name: Vérifier les secrets
+      env:
+        PAIRING_NUMBER: ${{ secrets.PAIRING_NUMBER }}
+        DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      run: |
+        for v in PAIRING_NUMBER DATABASE_URL; do
+          if [ -z "${!v}" ]; then
+            echo "::error::Le secret $v est vide ou introuvable (Settings > Secrets and variables > Actions > Repository secrets)"
+            exit 1
+          fi
+        done
+        # Le bot ne garde que les chiffres du secret : sans numéro valide il retombe sur le QR code
+        CHIFFRES=$(printf '%s' "$PAIRING_NUMBER" | tr -cd '0-9')
+        if [ "${#CHIFFRES}" -lt 8 ]; then
+          echo "::error::PAIRING_NUMBER ne contient pas de numéro valide (${#CHIFFRES} chiffre(s)). Format attendu : indicatif + numéro, sans +, ex. 2250104525588"
+          exit 1
+        fi
+        echo "PAIRING_NUMBER OK (${#CHIFFRES} chiffres)"
+
     - name: Run bot container
       env:
         PAIRING_NUMBER: ${{ secrets.PAIRING_NUMBER }}
