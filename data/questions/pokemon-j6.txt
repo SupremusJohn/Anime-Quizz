@@ -1,0 +1,21 @@
+# Jour 6 — Pokémon, niveau 3
+Quel est le type du Pokémon Carapuce ? => Eau
+Quel Pokémon est l'évolution de Pikachu ? => Raichu
+Comment s'appelle le professeur Pokémon de Bourg Palette ? => Chen / Professeur Chen / Prof Chen / Oak / Professeur Oak
+Quel est le numéro de Pikachu dans le Pokédex national ? => 25 / 025
+Quel Pokémon légendaire est le clone de Mew ? => Mewtwo / Mew Two
+Quels sont les types de Dracaufeu ? => Feu et Vol / Feu Vol / Feu/Vol / Feu-Vol
+Quel gros Pokémon dort sur les routes et bloque le passage ? => Ronflex / Snorlax
+En quel Pokémon Évoli évolue-t-il avec une Pierre Eau ? => Aquali / Vaporeon
+Comment s'appelle l'équipe de méchants de la région de Kanto ? => Team Rocket / Rocket / La Team Rocket
+Quel est le premier Pokémon du Pokédex national ? => Bulbizarre / Bulbasaur
+Dans quelle ville se trouve la première arène de Kanto, de type Roche ? => Argenta / Pewter City
+Dans l'anime, quel Pokémon refuse d'entrer dans sa Poké Ball au début ? => Pikachu
+Cite un type super efficace contre le type Eau. => Plante / Électrik / Electrik
+Quelle est l'évolution finale de Salamèche ? => Dracaufeu / Charizard
+Quelle est la région de Pokémon Rouge et Bleu ? => Kanto
+Quelle est la région de Pokémon Or et Argent ? => Johto
+Comment s'appelle le rival de Sacha, petit-fils du Professeur Chen, dans la version française ? => Régis / Regis / Gary / Blue
+Quel Pokémon porte le numéro 151 dans le Pokédex ? => Mew
+Quel objet fait évoluer Pikachu en Raichu ? => Pierre Foudre / Pierre de foudre / Thunder Stone
+Quels sont les types d'Ectoplasma ? => Spectre et Poison / Spectre Poison / Spectre/Poison / Spectre-Poison

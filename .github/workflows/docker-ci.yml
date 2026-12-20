@@ -1,0 +1,47 @@
+name: Docker CI
+
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: '0 */4 * * *'
+  workflow_dispatch:
+
+# Une seule instance du bot à la fois (sinon WhatsApp coupe la session : « connexion remplacée »).
+# - run planifié : attend la fin du précédent (pas de coupure)
+# - push / lancement manuel : remplace l'instance en cours (arrêt propre, l'état est sauvegardé)
+concurrency:
+  group: anime-news-quiz-bot
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 250
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Build Docker image
+      run: docker build -t anime-news-quiz-bot .
+
+    - name: Run bot container
+      env:
+        PAIRING_NUMBER: ${{ secrets.PAIRING_NUMBER }}
+        PROPRIETAIRES: ${{ secrets.PROPRIETAIRES }}
+        DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      run: |
+        # 3h55 : le bot s'arrête proprement (SIGTERM → sauvegarde des scores) avant le prochain run
+        timeout --signal=SIGTERM --kill-after=60s 14100s \
+          docker run --rm \
+            -e PAIRING_NUMBER \
+            -e PROPRIETAIRES \
+            -e DATABASE_URL \
+            -e PREFIX='-' \
+            -e BOUTONS=yes \
+            anime-news-quiz-bot || [ $? -eq 124 ]

@@ -1,0 +1,21 @@
+# Jour 7 — Pokémon, niveau 4
+Combien de Pokémon compte la première génération ? => 151
+Quel est le premier Pokémon de la deuxième génération (n°152) ? => Germignon / Chikorita
+Quel type a été introduit avec la sixième génération ? => Fée / Fairy
+Quel est le starter de type Plante de la région de Hoenn ? => Arcko / Treecko
+Comment s'appelle la championne de l'arène d'Azuria ? => Ondine / Misty
+Comment s'appelle le champion de l'arène de Carmin sur Mer, spécialiste du type Électrik ? => Major Bob / Bob / Lt. Surge / Surge
+Quel Pokémon légendaire figure sur la jaquette de Pokémon Rubis ? => Groudon
+Quel Pokémon légendaire figure sur la jaquette de Pokémon Saphir ? => Kyogre
+Quel Pokémon légendaire figure sur la jaquette de Pokémon Émeraude ? => Rayquaza
+Quel Pokémon légendaire figure sur la jaquette de Pokémon Diamant ? => Dialga
+En quel Pokémon Magicarpe évolue-t-il ? => Léviator / Leviator / Gyarados
+Quels sont les types de Lucario ? => Combat et Acier / Combat Acier / Combat/Acier / Combat-Acier
+De quel Pokémon Lucario est-il l'évolution ? => Riolu
+Quel est le nom de la région de Pokémon Noir et Blanc ? => Unys / Unova
+Quel est le starter de type Feu de la région de Sinnoh ? => Ouisticram / Chimchar
+Combien de badges faut-il en général pour accéder à la Ligue Pokémon ? => 8 / Huit
+Quel Pokémon porte le numéro 150 dans le Pokédex national ? => Mewtwo / Mew Two
+Comment s'appelle le professeur Pokémon de la région de Sinnoh ? => Sorbier / Professeur Sorbier / Rowan
+Comment s'appelle le champion de l'arène d'Argenta, spécialiste du type Roche ? => Pierre / Brock
+Cite un type super efficace contre le type Dragon. => Glace / Dragon / Fée / Fee

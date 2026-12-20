@@ -1,0 +1,7 @@
+# Jour 6 — Pokémon, questions surprises (niveau 3)
+Quel est le type du starter Bulbizarre ? => Plante et Poison / Plante Poison / Plante/Poison / Plante
+Quel Pokémon est l'évolution de Rattata ? => Rattatac / Raticate
+Quel est le Pokémon numéro 6 du Pokédex ? => Dracaufeu / Charizard
+Comment s'appelle la ville de départ de Sacha ? => Bourg Palette / Pallet Town
+Quel Pokémon évolue en Papilusion en passant par Chrysacier ? => Chenipan / Caterpie
+Quel Pokémon est le starter de type Eau de Kanto ? => Carapuce / Squirtle

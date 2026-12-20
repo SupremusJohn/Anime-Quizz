@@ -1,0 +1,20 @@
+{
+  "name": "anime-news-quiz-bot",
+  "version": "1.0.0",
+  "description": "Bot WhatsApp de quiz (manches quotidiennes, questions surprises, classements solo et duo) pour la communauté Anime News",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test test/*.test.js",
+    "verifier": "node scripts/verifier-questions.js",
+    "relecture": "node scripts/relecture.js"
+  },
+  "dependencies": {
+    "baileys": "^7.2.4",
+    "pg": "^8.11.0",
+    "pino": "^9.0.0",
+    "qrcode-terminal": "^0.12.0"
+  }
+}

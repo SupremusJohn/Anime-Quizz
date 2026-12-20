@@ -1,0 +1,9 @@
+node_modules
+auth
+data/etat.json
+data/etat.json.tmp
+.env
+.git
+.github
+test
+RELECTURE_QUESTIONS.md
