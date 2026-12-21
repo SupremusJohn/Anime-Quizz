@@ -255,6 +255,7 @@ export class MoteurQuiz {
     await this.envoyer(T.introManche({
       cfg: this.cfg, jourCfg: partie.jc, jour: partie.jour, nbJours: this.nbJours,
       nbQuestions: total, secondes: partie.secondes, points: partie.points, test: partie.test,
+      tous: this.cfg.pointsATousManche !== false,
     }));
     await this._pause(this.cfg.delaiAvantPremiereSecondes * 1000, partie);
     for (let i = 0; i < total && !partie.stop; i++) {
@@ -288,7 +289,10 @@ export class MoteurQuiz {
   /** Pose une question et attend qu'elle soit résolue (bonne réponse, temps écoulé ou arrêt). */
   _poser(partie, q, numero, total) {
     return new Promise((resolve) => {
-      const courante = { q, ouverte: false, timer: null, resolve };
+      // Manche : tous ceux qui répondent juste avant la fin du compte à rebours marquent (réglage pointsATousManche).
+      // Question surprise : seul le plus rapide marque, la question se ferme alors immédiatement.
+      const mode = partie.type === 'manche' && this.cfg.pointsATousManche !== false ? 'tous' : 'premier';
+      const courante = { q, ouverte: false, timer: null, resolve, mode, gagnants: [] };
       partie.courante = courante;
       this._marquerUtilisee(partie, q);
       this.store.sauver();
@@ -306,8 +310,20 @@ export class MoteurQuiz {
   async _expirer(partie, courante) {
     if (!courante.ouverte) return;
     courante.ouverte = false;
-    await this.envoyer(T.tempsEcoule(courante.q.reponses[0]));
+    if (courante.mode === 'tous' && courante.gagnants.length) {
+      const ids = courante.gagnants.map((g) => g.id);
+      await this.envoyer(T.bravoTous({ ids, points: partie.points, reponse: courante.q.reponses[0], test: partie.test }), ids);
+    } else {
+      await this.envoyer(T.tempsEcoule(courante.q.reponses[0]));
+    }
     courante.resolve();
+  }
+
+  /** Comptabilise une bonne réponse dans la partie (et dans le classement hors mode test). */
+  _compter(partie, courante, id, nom, pn) {
+    partie.scores[id] = (partie.scores[id] || 0) + partie.points;
+    partie.noms[id] = nom || partie.noms[id] || '';
+    if (!partie.test) this._crediter(id, nom, pn, partie.points, { type: partie.type, jour: partie.jour, qid: courante.q.id });
   }
 
   /**
@@ -315,17 +331,24 @@ export class MoteurQuiz {
    * Le premier message correct gagne : la question est fermée AVANT tout `await`, donc deux réponses quasi
    * simultanées ne peuvent pas être comptées toutes les deux.
    */
-  async surMessage({ chat, expediteurId, nom, pn, texte }) {
+  async surMessage({ chat, expediteurId, nom, pn, texte, cle }) {
     const p = this.partie;
     const c = p?.courante;
     if (!p || !c?.ouverte || chat !== this.etat.groupe) return false;
+    if (c.mode === 'tous' && c.gagnants.some((g) => g.id === expediteurId)) return false; // déjà compté pour cette question
     if (!estBonneReponse(texte, c.q.reponses)) return false;
+
+    if (c.mode === 'tous') {
+      // La question reste ouverte jusqu'à la fin du compte à rebours ; chaque joueur ne marque qu'une fois.
+      c.gagnants.push({ id: expediteurId, nom: nom || '' });
+      this._compter(p, c, expediteurId, nom, pn);
+      if (cle) { try { await this.transport.reagir?.(chat, cle, '✅'); } catch { /* la réaction n'est qu'un confort */ } }
+      return true;
+    }
 
     c.ouverte = false;
     clearTimeout(c.timer);
-    p.scores[expediteurId] = (p.scores[expediteurId] || 0) + p.points;
-    p.noms[expediteurId] = nom || p.noms[expediteurId] || '';
-    if (!p.test) this._crediter(expediteurId, nom, pn, p.points, { type: p.type, jour: p.jour, qid: c.q.id });
+    this._compter(p, c, expediteurId, nom, pn);
 
     await this.envoyer(T.bonneReponse({ id: expediteurId, points: p.points, reponse: c.q.reponses[0], test: p.test }), [expediteurId]);
     c.resolve();

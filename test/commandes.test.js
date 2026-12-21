@@ -29,7 +29,8 @@ test('commandes inconnues ignorées, aide et règles répondent', async () => {
   assert.ok(aide.reponses[0].texte.includes('-classement') && !aide.reponses[0].texte.includes('quiz activer'));
   const aideAdmin = await lancer(moteur, a, '-aide', { estAdmin: true });
   assert.ok(aideAdmin.reponses[0].texte.includes('quiz activer'));
-  assert.ok((await lancer(moteur, a, '-regles')).reponses[0].texte.includes('7 jours'));
+  const regles = (await lancer(moteur, a, '-regles')).reponses[0].texte;
+  assert.ok(regles.includes('7 jours') && regles.includes('maximum') && regles.includes('*tous* ceux qui répondent juste'));
 });
 
 test('duo : invitation, acceptation, scores additionnés, pas de changement ensuite', async () => {
@@ -145,4 +146,11 @@ test('quiz start hors du groupe de l\'événement : refusé', async () => {
   const r = await lancer(moteur, joueur(1), '-quiz start 1', { estAdmin: true, chat: '555@g.us' });
   assert.ok(r.reponses[0].texte.includes('groupe de l\'événement'));
   assert.equal(moteur.partie, null);
+});
+
+test('durées affichées : secondes puis minutes', async () => {
+  const { duree } = await import('../src/textes.js');
+  assert.equal(duree(20), '20 s');
+  assert.equal(duree(120), '2 min');
+  assert.equal(duree(90), '1 min 30 s');
 });

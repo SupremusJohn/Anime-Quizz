@@ -8,8 +8,8 @@ classements solo et duo. La logique du jeu est dans `src/` et se teste sans What
 | | |
 |---|---|
 | **Durée** | 7 jours : jours 1 à 5 = anime (niveaux 1 à 5), jours 6 et 7 = Pokémon (niveaux 3 et 4) |
-| **Manche du soir** | Démarre toute seule à 20:30 (rappel 5 min avant). 20 questions, 20 s chacune. Le plus rapide à répondre juste gagne, le bot l'annonce en le taguant : « Félicitations @X ! +5 pts » |
-| **Questions surprises** | 5 par jour, à des heures imprévues entre 9h30 et 22h30, écarts croissants (1h30, 2h, 2h30, 3h). 30 s pour répondre, seul le plus rapide gagne |
+| **Manche du soir** | Démarre toute seule à 20:30 (rappel 5 min avant). 20 questions, 20 s chacune. **Tous ceux qui répondent juste avant la fin du compte à rebours gagnent les points** (une fois chacun par question). Le bot met une réaction ✅ sur chaque bonne réponse, puis, à la fin du décompte, un seul message : « Bravo @A, @B, @C ! +5 pts chacun » |
+| **Questions surprises** | 5 par jour, à des heures imprévues entre 9h30 et 22h30, écarts croissants (1h30, 2h, 2h30, 3h). jusqu'à 2 min pour répondre ; seul le plus rapide gagne et la question se ferme aussitôt : « Félicitations @X ! +5 pts » |
 | **Points** | Selon le niveau du jour : niveau 1 = 5, 2 = 6, 3 = 8, 4 = 10, 5 = 12. Les points des questions surprises comptent dans le classement final |
 | **Classements** | Solo et duo. Score d'un duo = points des deux partenaires. Les duos se forment entre joueurs (invitation + acceptation) et ne peuvent plus être changés (seul un admin peut en dissoudre un) |
 | **Classement final** | Publié automatiquement après la manche du dernier jour ; `-quiz export` donne deux fichiers CSV pour l'affiche |
@@ -68,8 +68,8 @@ et petites fautes de frappe sont tolérés (« Narutto » = « Naruto »), mais 
 
 ## Réglages
 
-Tout est dans `data/event.json` : date de début, heure de la manche, nombre de questions, durées, points par niveau, planning des questions
-surprises, thème et niveau de chaque jour. Les heures sont en heure d'Abidjan (UTC) ; `decalageHeures` change le fuseau.
+Tout est dans `data/event.json` : date de début, heure de la manche, nombre de questions, durées (`secondesManche`, `secondesImprevue`), points par niveau, planning des questions
+surprises, thème et niveau de chaque jour. `pointsATousManche` : `true` = tous les bons répondants d'une manche marquent, `false` = seul le plus rapide. Les heures sont en heure d'Abidjan (UTC) ; `decalageHeures` change le fuseau.
 Les textes envoyés sont dans `src/textes.js`.
 
 ## Notes techniques

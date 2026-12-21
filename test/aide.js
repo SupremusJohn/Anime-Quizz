@@ -15,7 +15,11 @@ export function creerMoteur({ surcharge = {}, hasard = () => 0.5, now = null } =
   });
   const banques = chargerBanques(config, path.join('data', 'questions'));
   const envoyes = [];
-  const transport = { send: async (jid, texte, mentions = []) => { envoyes.push({ jid, texte, mentions }); } };
+  const reactions = [];
+  const transport = {
+    send: async (jid, texte, mentions = []) => { envoyes.push({ jid, texte, mentions }); },
+    reagir: async (jid, cle, emoji) => { reactions.push({ jid, cle, emoji }); },
+  };
   const horloge = { t: now ?? Date.now(), now() { return this.t; } };
   const moteur = new MoteurQuiz({
     store: new StockageMemoire(), transport, config, banques, hasard, horloge,
@@ -23,7 +27,7 @@ export function creerMoteur({ surcharge = {}, hasard = () => 0.5, now = null } =
   });
   moteur.etat.groupe = GROUPE;
   moteur.etat.actif = true;
-  return { moteur, envoyes, config, horloge };
+  return { moteur, envoyes, reactions, config, horloge };
 }
 
 export async function attendre(condition, ms = 3000) {
@@ -36,4 +40,5 @@ export async function attendre(condition, ms = 3000) {
 
 export const joueur = (n, nom = `Joueur${n}`) => ({
   chat: GROUPE, expediteurId: `${1000 + n}@lid`, nom, pn: `22501000${n}@s.whatsapp.net`,
+  cle: { remoteJid: GROUPE, id: `MSG${n}`, participant: `${1000 + n}@lid` },
 });

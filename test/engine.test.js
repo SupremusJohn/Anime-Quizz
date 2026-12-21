@@ -4,47 +4,76 @@ import { creerMoteur, attendre, joueur, GROUPE } from './aide.js';
 
 const questionOuverte = (m) => () => m.partie?.courante?.ouverte;
 
-test('manche : premier bon répondant gagne, points selon le niveau, annonce avec tag', async () => {
-  const { moteur, envoyes } = creerMoteur();
+test('manche : tous ceux qui répondent juste avant la fin du compte à rebours gagnent, une seule fois chacun', async () => {
+  const { moteur, envoyes, reactions } = creerMoteur({ surcharge: { secondesManche: 0.4 } });
   const r = await moteur.lancerManche({ jour: 1 });
   assert.equal(r.ok, true);
   await attendre(questionOuverte(moteur));
   const q = moteur.partie.courante.q;
 
-  const a = joueur(1, 'Aya'); const b = joueur(2, 'Bob');
-  // « Bob » répond faux, « Aya » répond juste, « Bob » répond juste mais trop tard
-  assert.equal(await moteur.surMessage({ ...b, texte: 'aucune idée' }), false);
+  const a = joueur(1, 'Aya'); const b = joueur(2, 'Bob'); const c = joueur(3, 'Cleo');
+  assert.equal(await moteur.surMessage({ ...c, texte: 'aucune idée' }), false);
   assert.equal(await moteur.surMessage({ ...a, texte: q.reponses[0] }), true);
-  assert.equal(await moteur.surMessage({ ...b, texte: q.reponses[0] }), false);
+  assert.equal(moteur.partie.courante.ouverte, true, 'la question reste ouverte jusqu\'à la fin du compte à rebours');
+  assert.equal(await moteur.surMessage({ ...a, texte: q.reponses[0] }), false, 'pas de double comptage');
+  assert.equal(await moteur.surMessage({ ...b, texte: `c'est ${q.reponses[0]}` }), true);
 
-  assert.equal(moteur.etat.joueurs[a.expediteurId].points, 5);       // niveau 1 = +5
-  assert.equal(moteur.etat.joueurs[b.expediteurId], undefined);
-  const annonce = envoyes.find((e) => e.texte.includes('Félicitations'));
-  assert.ok(annonce.texte.includes(`@${a.expediteurId.split('@')[0]}`));
-  assert.deepEqual(annonce.mentions, [a.expediteurId]);
-  assert.ok(annonce.texte.includes('+5 pts'));
+  assert.equal(moteur.etat.joueurs[a.expediteurId].points, 5);       // niveau 1 = +5 chacun
+  assert.equal(moteur.etat.joueurs[b.expediteurId].points, 5);
+  assert.equal(moteur.etat.joueurs[c.expediteurId], undefined);
+  assert.deepEqual(reactions.map((x) => x.emoji), ['✅', '✅']);
+  assert.equal(envoyes.some((e) => e.texte.includes('Bravo')), false, 'pas d\'annonce avant la fin du décompte');
+
+  await attendre(() => envoyes.some((e) => e.texte.includes('Bravo')));
+  const bravo = envoyes.find((e) => e.texte.includes('Bravo'));
+  assert.ok(bravo.texte.includes('+5 pts') && bravo.texte.includes('chacun') && bravo.texte.includes('Réponse'));
+  assert.deepEqual(bravo.mentions.sort(), [a.expediteurId, b.expediteurId].sort());
   await moteur.arreter();
 });
 
-test('manche complète : bonnes réponses, temps écoulé, fin de manche, journal des points', async () => {
-  const { moteur, envoyes } = creerMoteur();
+test('manche : une réponse juste donnée APRÈS la fin du compte à rebours ne marque pas', async () => {
+  const { moteur } = creerMoteur({ surcharge: { secondesManche: 0.15, questionsParManche: 2 } });
+  await moteur.lancerManche({ jour: 1 });
+  await attendre(questionOuverte(moteur));
+  const q = moteur.partie.courante.q;
+  await attendre(() => !moteur.partie.courante.ouverte);               // temps écoulé
+  assert.equal(await moteur.surMessage({ ...joueur(1), texte: q.reponses[0] }), false);
+  assert.equal(Object.keys(moteur.etat.joueurs).length, 0);
+  await moteur.arreter();
+});
+
+test('réglage pointsATousManche=false : seul le plus rapide marque (ancien mode)', async () => {
+  const { moteur, envoyes } = creerMoteur({ surcharge: { pointsATousManche: false } });
+  await moteur.lancerManche({ jour: 1 });
+  await attendre(questionOuverte(moteur));
+  const q = moteur.partie.courante.q;
+  assert.equal(await moteur.surMessage({ ...joueur(1, 'Aya'), texte: q.reponses[0] }), true);
+  assert.equal(await moteur.surMessage({ ...joueur(2, 'Bob'), texte: q.reponses[0] }), false);
+  assert.ok(envoyes.some((e) => e.texte.includes('Félicitations')));
+  assert.equal(moteur.etat.joueurs[joueur(2).expediteurId], undefined);
+  await moteur.arreter();
+});
+
+test('manche complète : plusieurs gagnants, un seul, personne ; fin de manche et journal des points', async () => {
+  const { moteur, envoyes } = creerMoteur({ surcharge: { secondesManche: 0.3 } });
   await moteur.lancerManche({ jour: 2 });                  // niveau 2 = +6
   const a = joueur(1, 'Aya'); const b = joueur(2, 'Bob');
   for (let i = 0; i < 3; i++) {
     await attendre(questionOuverte(moteur));
     const q = moteur.partie.courante.q;
-    if (i === 0) await moteur.surMessage({ ...a, texte: q.reponses[0] });
+    if (i === 0) { await moteur.surMessage({ ...a, texte: q.reponses[0] }); await moteur.surMessage({ ...b, texte: q.reponses[0] }); }
     else if (i === 1) await moteur.surMessage({ ...b, texte: `c'est ${q.reponses[0]}` });
-    else await attendre(() => !moteur.partie?.courante?.ouverte);   // personne ne répond → temps écoulé
-    await attendre(() => !questionOuverte(moteur)());
+    await attendre(() => !moteur.partie?.courante?.ouverte);   // fin du compte à rebours
+    await new Promise((r) => setTimeout(r, 40));
   }
   await moteur.partie?.fin;
-  assert.ok(envoyes.some((e) => e.texte.includes('Temps écoulé')));
+  assert.ok(envoyes.some((e) => e.texte.includes('Temps écoulé ! La réponse était')), 'question sans gagnant');
+  assert.equal(envoyes.filter((e) => e.texte.includes('Bravo')).length, 2);
   const fin = envoyes.find((e) => e.texte.includes('Fin de la manche'));
   assert.ok(fin, 'message de fin de manche');
-  assert.ok(fin.texte.includes('Aya — 6 pts') && fin.texte.includes('Bob — 6 pts'));
+  assert.ok(fin.texte.includes('Bob — 12 pts') && fin.texte.includes('Aya — 6 pts'));
   assert.equal(moteur.etat.jours[2].mancheFaite, true);
-  assert.equal(moteur.etat.evenements.length, 2);
+  assert.equal(moteur.etat.evenements.length, 3);
   assert.equal(moteur.partie, null);
 });
 

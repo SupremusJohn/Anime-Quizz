@@ -4,10 +4,13 @@
   "decalageHeures": 0,
   "heureManche": "20:30",
   "rappelMinutes": 5,
-  "toleranceManche": { "retardMaxMinutes": 180 },
+  "toleranceManche": {
+    "retardMaxMinutes": 180
+  },
   "questionsParManche": 20,
   "secondesManche": 20,
-  "secondesImprevue": 30,
+  "pointsATousManche": true,
+  "secondesImprevue": 120,
   "delaiAvantPremiereSecondes": 12,
   "pauseEntreQuestionsSecondes": 4,
   "melangerQuestions": true,
@@ -16,18 +19,71 @@
     "parJour": 5,
     "debut": "09:30",
     "fin": "22:30",
-    "ecartsMinutes": [90, 120, 150, 180],
+    "ecartsMinutes": [
+      90,
+      120,
+      150,
+      180
+    ],
     "gigueMinutes": 10,
     "retardMaxMinutes": 20
   },
-  "pointsParNiveau": { "1": 5, "2": 6, "3": 8, "4": 10, "5": 12 },
+  "pointsParNiveau": {
+    "1": 5,
+    "2": 6,
+    "3": 8,
+    "4": 10,
+    "5": 12
+  },
   "jours": [
-    { "jour": 1, "theme": "Anime",   "niveau": 1, "manche": "anime-j1.txt",   "imprevues": "anime-j1-imprevues.txt" },
-    { "jour": 2, "theme": "Anime",   "niveau": 2, "manche": "anime-j2.txt",   "imprevues": "anime-j2-imprevues.txt" },
-    { "jour": 3, "theme": "Anime",   "niveau": 3, "manche": "anime-j3.txt",   "imprevues": "anime-j3-imprevues.txt" },
-    { "jour": 4, "theme": "Anime",   "niveau": 4, "manche": "anime-j4.txt",   "imprevues": "anime-j4-imprevues.txt" },
-    { "jour": 5, "theme": "Anime",   "niveau": 5, "manche": "anime-j5.txt",   "imprevues": "anime-j5-imprevues.txt" },
-    { "jour": 6, "theme": "Pokémon", "niveau": 3, "manche": "pokemon-j6.txt", "imprevues": "pokemon-j6-imprevues.txt" },
-    { "jour": 7, "theme": "Pokémon", "niveau": 4, "manche": "pokemon-j7.txt", "imprevues": "pokemon-j7-imprevues.txt" }
+    {
+      "jour": 1,
+      "theme": "Anime",
+      "niveau": 1,
+      "manche": "anime-j1.txt",
+      "imprevues": "anime-j1-imprevues.txt"
+    },
+    {
+      "jour": 2,
+      "theme": "Anime",
+      "niveau": 2,
+      "manche": "anime-j2.txt",
+      "imprevues": "anime-j2-imprevues.txt"
+    },
+    {
+      "jour": 3,
+      "theme": "Anime",
+      "niveau": 3,
+      "manche": "anime-j3.txt",
+      "imprevues": "anime-j3-imprevues.txt"
+    },
+    {
+      "jour": 4,
+      "theme": "Anime",
+      "niveau": 4,
+      "manche": "anime-j4.txt",
+      "imprevues": "anime-j4-imprevues.txt"
+    },
+    {
+      "jour": 5,
+      "theme": "Anime",
+      "niveau": 5,
+      "manche": "anime-j5.txt",
+      "imprevues": "anime-j5-imprevues.txt"
+    },
+    {
+      "jour": 6,
+      "theme": "Pokémon",
+      "niveau": 3,
+      "manche": "pokemon-j6.txt",
+      "imprevues": "pokemon-j6-imprevues.txt"
+    },
+    {
+      "jour": 7,
+      "theme": "Pokémon",
+      "niveau": 4,
+      "manche": "pokemon-j7.txt",
+      "imprevues": "pokemon-j7-imprevues.txt"
+    }
   ]
 }

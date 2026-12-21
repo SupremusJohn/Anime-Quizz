@@ -38,9 +38,6 @@ if (process.env.DATABASE_URL) {
     max: 3,
   });
 }
-console.log(PAIRING_NUMBER
-  ? `🔗 Mode de connexion : code de pairage (numéro ${PAIRING_NUMBER})`
-  : '📱 Mode de connexion : QR code — PAIRING_NUMBER est vide. Pour utiliser le code de pairage, définis la variable PAIRING_NUMBER (numéro du bot, avec indicatif, sans +) : dans .env en local, ou dans les variables d\'environnement de l\'hébergeur (le fichier .env n\'est pas envoyé par Docker/Git).');
 const store = pool ? new StockagePostgres(pool) : new StockageFichier(path.join(DATA_DIR, 'etat.json'));
 await store.charger();
 console.log(`💾 Stockage : ${pool ? 'PostgreSQL' : `fichier ${path.join(DATA_DIR, 'etat.json')}`}`);
@@ -62,6 +59,11 @@ const transport = {
   async send(jid, texte, mentions = []) {
     if (!sockCourant) throw new Error('WhatsApp non connecté');
     memoriser(await sockCourant.sendMessage(jid, { text: texte, mentions }));
+  },
+  // Réaction ✅ sur la bonne réponse d'un joueur (retour immédiat sans multiplier les messages).
+  async reagir(jid, cle, emoji) {
+    if (!sockCourant) return;
+    memoriser(await sockCourant.sendMessage(jid, { react: { text: emoji, key: cle } }));
   },
 };
 
@@ -112,7 +114,7 @@ async function traiter(sock, msg, type) {
 
   if (!texte.startsWith(PREFIX)) {
     if (!deMoi && estGroupe) {
-      await moteur.surMessage({ chat, expediteurId: ident.id, nom: ident.nom, pn: ident.pn, texte });
+      await moteur.surMessage({ chat, expediteurId: ident.id, nom: ident.nom, pn: ident.pn, texte, cle: msg.key });
     }
     return;
   }
@@ -176,18 +178,8 @@ async function connecter() {
     }
   });
 
-  let codeDemande = false; // un seul code de pairage par socket (en redemander un invalide le précédent)
   sock.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
-    if (qr && PAIRING_NUMBER && !sock.authState.creds.registered && !codeDemande) {
-      // L'événement « qr » signifie que le socket est prêt : c'est le bon moment pour demander le code
-      codeDemande = true;
-      sock.requestPairingCode(PAIRING_NUMBER)
-        .then((code) => console.log(`🔗 CODE DE PAIRAGE : ${code}\n   Sur le téléphone du bot : WhatsApp > Appareils connectés > Lier un appareil > Lier avec le numéro de téléphone.`))
-        .catch((err) => { codeDemande = false; console.error('❌ Pairage impossible :', err?.message || err); });
-    } else if (qr && !PAIRING_NUMBER) {
-      console.log('📱 Scanne ce QR code avec WhatsApp > Appareils connectés :');
-      qrcode.generate(qr, { small: true });
-    }
+    if (qr && !PAIRING_NUMBER) { console.log('📱 Scanne ce QR code avec WhatsApp > Appareils connectés :'); qrcode.generate(qr, { small: true }); }
     if (connection === 'open') {
       tentatives = 0;
       console.log(`✅ Connecté (${userPart(sock.user?.id)})`);
@@ -209,6 +201,14 @@ async function connecter() {
       }
     }
   });
+
+  // Premier lancement : code de pairage (numéro du BOT dans PAIRING_NUMBER) ou QR code.
+  if (!sock.authState.creds.registered && PAIRING_NUMBER) {
+    setTimeout(async () => {
+      try { console.log('🔗 CODE DE PAIRAGE :', await sock.requestPairingCode(PAIRING_NUMBER)); }
+      catch (err) { console.error('❌ Pairage impossible :', err?.message || err); }
+    }, 3000);
+  }
 }
 
 // ── Serveur « ok » facultatif (hébergeurs qui exigent un port ouvert) ─────────
