@@ -12,6 +12,7 @@ export function etatParDefaut() {
     groupe: null,          // JID du groupe de l'événement (fixé par « -quiz activer »)
     actif: false,          // événement activé ?
     auto: true,            // manches et questions surprises automatiques ?
+    admins: [],            // admins du quiz ajoutés par « -quiz admin @x » : { id, pn, nom }
     termine: false,        // classement final déjà publié ?
     joueurs: {},           // id → { id, nom, pn, points, victoires, parJour }
     duos: {},              // id → { id, membres: [idA, idB], cree }

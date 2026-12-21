@@ -154,3 +154,34 @@ test('durées affichées : secondes puis minutes', async () => {
   assert.equal(duree(120), '2 min');
   assert.equal(duree(90), '1 min 30 s');
 });
+
+test('-monid : montre ce que le bot voit (pour comprendre un refus admin)', async () => {
+  const { moteur } = creerMoteur();
+  const a = joueur(1, 'Aya');
+  const diag = { numeros: ['2250104525588'], proprietaire: false, adminGroupe: false, adminQuiz: false, ids: [a.expediteurId] };
+  const r = await lancer(moteur, a, '-monid', { diag });
+  const t = r.reponses[0].texte;
+  assert.ok(t.includes(a.expediteurId) && t.includes('+2250104525588'));
+  assert.ok(t.includes('Propriétaire (liste du bot) : non') && t.includes('Droits admin du quiz : *non*'));
+  const sansNumero = await lancer(moteur, a, '-monid', { diag: { numeros: [], ids: [] }, estAdmin: true });
+  assert.ok(sansNumero.reponses[0].texte.includes('aucun') && sansNumero.reponses[0].texte.includes('Droits admin du quiz : *oui ✅*'));
+});
+
+test('admins du quiz : ajout, liste et retrait (réservé aux admins)', async () => {
+  const { moteur } = creerMoteur();
+  const adm = joueur(1, 'Admin'); const jo = joueur(2, 'Jo');
+  const refus = await lancer(moteur, jo, '-quiz admin @jo', { mentions: [jo.expediteurId] });
+  assert.ok(refus.reponses[0].texte.includes('réservée aux admins'));
+  assert.deepEqual(moteur.etat.admins, []);
+
+  moteur.assurerJoueur(jo.expediteurId, 'Jo', jo.pn);
+  const ajout = await lancer(moteur, adm, '-quiz admin @jo', { estAdmin: true, mentions: [jo.expediteurId] });
+  assert.ok(ajout.reponses[0].texte.includes('peut maintenant utiliser'));
+  assert.deepEqual(moteur.etat.admins, [{ id: jo.expediteurId, pn: jo.pn, nom: 'Jo' }]);
+  await lancer(moteur, adm, '-quiz admin @jo', { estAdmin: true, mentions: [jo.expediteurId] });   // pas de doublon
+  assert.equal(moteur.etat.admins.length, 1);
+  assert.ok((await lancer(moteur, adm, '-quiz admins', { estAdmin: true })).reponses[0].texte.includes('Jo'));
+
+  await lancer(moteur, adm, '-quiz admin retirer @jo', { estAdmin: true, mentions: [jo.expediteurId] });
+  assert.deepEqual(moteur.etat.admins, []);
+});

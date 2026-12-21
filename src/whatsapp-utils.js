@@ -60,15 +60,44 @@ export function identiteExpediteur(msg) {
 
 const memeUtilisateur = (a, b) => a && b && userPart(a) === userPart(b);
 
+const chiffres = (v) => String(v || '').replace(/\D/g, '');
+/** Un identifiant est-il un numéro de téléphone (et non un LID) ? */
+const estNumero = (jid) => !String(jid).includes('@') || String(jid).endsWith('@s.whatsapp.net');
+
+/**
+ * Deux numéros sont les mêmes si leurs 8 derniers chiffres sont identiques : tolère +225, le 0 initial et l'ancien
+ * format ivoirien à 8 chiffres (« 225 07 12 34 56 » ≈ « 0712345678 » ≈ « 12345678 »).
+ */
+export function memeNumero(a, b) {
+  const x = chiffres(userPart(a)); const y = chiffres(userPart(b));
+  return x.length >= 8 && y.length >= 8 && x.slice(-8) === y.slice(-8);
+}
+
 /** Le participant `p` d'un groupe correspond-il à l'un des ids de l'expéditeur ? */
 export function participantCorrespond(p, ids) {
   return ids.some((id) => memeUtilisateur(id, p.id) || memeUtilisateur(id, p.lid) || memeUtilisateur(id, p.phoneNumber));
 }
 
-/** Admin du groupe, ou propriétaire (numéros listés dans PROPRIETAIRES). */
-export function estAdminOuProprietaire({ meta, ids, proprietaires = [] }) {
+/**
+ * Pourquoi (ou non) cette personne est-elle admin du quiz ?
+ *   proprietaire : son numéro est dans PROPRIETAIRES (comparaison sur les 8 derniers chiffres) ;
+ *   adminGroupe  : admin WhatsApp du groupe ;
+ *   adminQuiz    : ajouté par « -quiz admin @x » (liste enregistrée, sans redéploiement).
+ */
+export function diagnostiquerAdmin({ meta, ids, proprietaires = [], admins = [] }) {
   const participant = meta?.participants?.find((p) => participantCorrespond(p, ids));
-  const numeros = [...ids, participant?.id, participant?.lid, participant?.phoneNumber].filter(Boolean).map(userPart);
-  if (numeros.some((n) => proprietaires.includes(n))) return true;
-  return !!(participant && (participant.admin === 'admin' || participant.admin === 'superadmin'));
+  const tous = [...ids, participant?.id, participant?.lid, participant?.phoneNumber].filter(Boolean);
+  const numeros = [...new Set(tous.filter(estNumero).map((j) => chiffres(userPart(j))).filter(Boolean))];
+  const proprietaire = numeros.some((n) => proprietaires.some((p) => memeNumero(n, p)));
+  const adminGroupe = !!(participant && (participant.admin === 'admin' || participant.admin === 'superadmin'));
+  const adminQuiz = admins.some((a) => tous.some((j) => memeUtilisateur(j, a.id) || (a.pn && memeUtilisateur(j, a.pn))));
+  return {
+    proprietaire, adminGroupe, adminQuiz, estAdmin: proprietaire || adminGroupe || adminQuiz,
+    numeros, ids: [...new Set(tous)], dansLeGroupe: !!participant,
+  };
+}
+
+/** Admin du groupe, du quiz, ou propriétaire (numéros listés dans PROPRIETAIRES). */
+export function estAdminOuProprietaire(params) {
+  return diagnostiquerAdmin(params).estAdmin;
 }

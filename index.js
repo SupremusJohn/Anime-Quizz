@@ -14,7 +14,7 @@ import { chargerBanques } from './src/questions.js';
 import { MoteurQuiz } from './src/engine.js';
 import { executerCommande } from './src/commandes.js';
 import {
-  extraireTexte, extraireMentions, extraireCite, identiteExpediteur, estAdminOuProprietaire, userPart,
+  extraireTexte, extraireMentions, extraireCite, identiteExpediteur, diagnostiquerAdmin, userPart,
 } from './src/whatsapp-utils.js';
 
 try { process.loadEnvFile('.env'); } catch { /* pas de fichier .env : variables d'environnement de l'hébergeur */ }
@@ -79,14 +79,23 @@ async function metaGroupe(sock, jid) {
   return meta;
 }
 
-async function verifierAdmin(sock, chat, estGroupe, ident) {
+/** Complète l'identité avec le numéro de téléphone quand WhatsApp ne fournit qu'un LID (table de correspondance de Baileys). */
+async function completerNumero(sock, ident) {
+  if (ident.pn) return;
   try {
-    const meta = estGroupe ? await metaGroupe(sock, chat) : null;
-    return estAdminOuProprietaire({ meta, ids: ident.tous, proprietaires: PROPRIETAIRES });
-  } catch (err) {
-    console.warn('⚠️ Vérification admin impossible :', err?.message || err);
-    return estAdminOuProprietaire({ meta: null, ids: ident.tous, proprietaires: PROPRIETAIRES });
-  }
+    for (const id of ident.tous.filter((j) => String(j).endsWith('@lid'))) {
+      const pn = await sock.signalRepository?.lidMapping?.getPNForLID?.(id);
+      if (pn) { ident.pn = pn; ident.tous.push(pn); return; }
+    }
+  } catch { /* correspondance indisponible : on continue avec ce qu'on a */ }
+}
+
+async function verifierAdmin(sock, chat, estGroupe, ident) {
+  await completerNumero(sock, ident);
+  let meta = null;
+  try { meta = estGroupe ? await metaGroupe(sock, chat) : null; }
+  catch (err) { console.warn('⚠️ Métadonnées du groupe indisponibles :', err?.message || err); }
+  return diagnostiquerAdmin({ meta, ids: ident.tous, proprietaires: PROPRIETAIRES, admins: moteur.etat.admins || [] });
 }
 
 async function traiter(sock, msg, type) {
@@ -119,11 +128,18 @@ async function traiter(sock, msg, type) {
     return;
   }
 
-  const estAdmin = deMoi || await verifierAdmin(sock, chat, estGroupe, ident);
+  const diag = deMoi
+    ? { estAdmin: true, proprietaire: true, adminGroupe: false, adminQuiz: false, numeros: [userPart(ident.pn)], ids: ident.tous, dansLeGroupe: true }
+    : await verifierAdmin(sock, chat, estGroupe, ident);
+  const estAdmin = diag.estAdmin;
+  if (!estAdmin && texte.startsWith(`${PREFIX}quiz`)) {
+    // Aide au diagnostic dans les journaux de l'hébergeur : ce que le bot a vu pour cet expéditeur.
+    console.warn(`🚫 [Admin] refusé — ids: ${diag.ids.join(', ')} | numéros: ${diag.numeros.join(', ') || 'aucun'} | dans le groupe: ${diag.dansLeGroupe} | PROPRIETAIRES: ${PROPRIETAIRES.join(', ') || 'vide'}`);
+  }
   const envoyer = (contenu, options) => sock.sendMessage(chat, contenu, options).then(memoriser);
 
   await executerCommande({
-    texte, chat, estGroupe, expediteur: ident, estAdmin,
+    texte, chat, estGroupe, expediteur: ident, estAdmin, diag,
     mentions: extraireMentions(msg.message),
     citeId: extraireCite(msg.message),
     repondre: (t, mentions = []) => envoyer({ text: t, mentions }, { quoted: msg }),

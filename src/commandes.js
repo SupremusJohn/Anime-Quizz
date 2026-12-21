@@ -14,6 +14,7 @@ const ALIAS = {
   aide: 'aide', help: 'aide', commandes: 'aide',
   regles: 'regles', regle: 'regles', 'règles': 'regles',
   quiz: 'quiz',
+  monid: 'monid', id: 'monid', whoami: 'monid',
 };
 
 const REFUS_ADMIN = '🚫 Cette commande est réservée aux admins.';
@@ -34,6 +35,22 @@ export async function executerCommande(ctx, moteur, { prefix = '-', hasard = Mat
   if (cmd === 'aide') { await rep(T.aide(prefix) + (ctx.estAdmin ? `\n\n${T.aideAdmin(prefix)}` : '')); return true; }
   if (cmd === 'regles') {
     await rep(T.regles({ cfg: moteur.cfg, points: moteur.cfg.pointsParNiveau, nbJours: moteur.nbJours }));
+    return true;
+  }
+
+  // ── Diagnostic : ce que le bot voit pour l'expéditeur (utile quand « je ne suis pas reconnu admin ») ──
+  if (cmd === 'monid') {
+    const d = ctx.diag || {};
+    const oui = (v) => (v ? 'oui ✅' : 'non');
+    await rep([
+      '🪪 *Ce que le bot voit pour toi*',
+      `• Identifiant : ${moi.id || 'inconnu'}`,
+      `• Numéro détecté : ${(d.numeros || []).map((n) => `+${n}`).join(', ') || "⚠️ aucun (WhatsApp ne l'a pas communiqué)"}`,
+      `• Propriétaire (liste du bot) : ${oui(d.proprietaire)}`,
+      `• Admin du groupe : ${ctx.estGroupe ? oui(d.adminGroupe) : 'sans objet (conversation privée)'}`,
+      `• Admin du quiz (ajouté par un admin) : ${oui(d.adminQuiz)}`,
+      `➡️ Droits admin du quiz : *${oui(ctx.estAdmin)}*`,
+    ].join('\n'));
     return true;
   }
 
@@ -161,6 +178,30 @@ async function commandeQuiz(ctx, moteur, args, prefix) {
       e.groupe = ctx.chat; e.actif = true;
       moteur.store.sauver();
       await rep(`✅ Quiz activé dans ce groupe${change ? ' (le groupe précédent est remplacé)' : ''}.\n\n${moteur.texteStatut()}\n\nAstuce : *${prefix}quiz test* pour essayer, puis *${prefix}quiz reset confirmer* avant le vrai début.`);
+      return;
+    }
+    case 'admin': case 'admins': {
+      e.admins ??= [];
+      const action = String(args[1] || '').toLowerCase();
+      const cible = ctx.mentions[0] || ctx.citeId;
+      if (sub === 'admins' || (!action && !cible)) {
+        await rep(e.admins.length
+          ? `👥 *Admins du quiz ajoutés* :\n${e.admins.map((a) => `• ${a.nom || arobase(a.id)}`).join('\n')}\n\n_Les admins du groupe et les propriétaires le sont toujours._`
+          : `Aucun admin supplémentaire.\nAjouter : *${prefix}quiz admin @personne*`);
+        return;
+      }
+      const retirer = ['retirer', 'enlever', 'supprimer', 'del'].includes(action);
+      if (!cible) { await rep(`Usage : *${prefix}quiz admin @personne* ou *${prefix}quiz admin retirer @personne*`); return; }
+      const joueur = e.joueurs[cible];
+      if (retirer) {
+        e.admins = e.admins.filter((a) => a.id !== cible && a.pn !== cible);
+        moteur.store.sauver();
+        await rep('✅ Admin du quiz retiré.');
+      } else {
+        if (!e.admins.some((a) => a.id === cible)) e.admins.push({ id: cible, pn: joueur?.pn || null, nom: joueur?.nom || '' });
+        moteur.store.sauver();
+        await rep(`✅ ${arobase(cible)} peut maintenant utiliser les commandes admin du quiz.`, [cible]);
+      }
       return;
     }
     case 'desactiver': e.actif = false; moteur.store.sauver(); await rep('⏸️ Événement en pause (plus rien de automatique).'); return;

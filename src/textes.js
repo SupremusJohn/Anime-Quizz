@@ -113,6 +113,7 @@ export function aide(prefix) {
     `*${prefix}duo oui* / *${prefix}duo non* — répondre à une invitation`,
     `*${prefix}duo* — voir ton duo`,
     `*${prefix}regles* — règles du jeu`,
+    `*${prefix}monid* — voir comment le bot t'identifie`,
   ].join('\n');
 }
 
@@ -130,6 +131,7 @@ export function aideAdmin(prefix) {
     `*${prefix}quiz export* — classements en fichier CSV`,
     `*${prefix}quiz final* — publie le classement final`,
     `*${prefix}quiz reset confirmer* — remet TOUS les scores à zéro`,
+    `*${prefix}quiz admin @x* — donne les droits admin du quiz à quelqu'un (*admin retirer @x*, *admins* pour la liste)`,
     `*${prefix}quiz desactiver* — met l'événement en pause`,
     `*${prefix}duo dissoudre @x* — dissout le duo d'un joueur`,
   ].join('\n');

@@ -16,9 +16,11 @@ classements solo et duo. La logique du jeu est dans `src/` et se teste sans What
 
 ## Commandes
 
-Joueurs : `-classement`, `-classement duo`, `-score`, `-duo @ami`, `-duo oui`, `-duo non`, `-duo`, `-regles`, `-aide`
+Joueurs : `-classement`, `-classement duo`, `-score`, `-duo @ami`, `-duo oui`, `-duo non`, `-duo`, `-regles`, `-aide`, `-monid` (voir comment le bot t'identifie)
 
-Admins (admins du groupe ou numéros listés dans `PROPRIETAIRES`) :
+Admins = admins du groupe, numéros listés dans `PROPRIETAIRES`, ou personnes ajoutées par `-quiz admin @x`. Les numéros de `PROPRIETAIRES` sont comparés sur leurs 8 derniers chiffres : `+225 01 04 52 55 88`, `0104525588` et `04525588` sont équivalents. En cas de refus, `-monid` montre ce que le bot voit (identifiant, numéro détecté) et les journaux affichent une ligne « [Admin] refusé » avec les mêmes informations.
+
+Commandes admin :
 
 | Commande | Effet |
 |---|---|
@@ -34,6 +36,7 @@ Admins (admins du groupe ou numéros listés dans `PROPRIETAIRES`) :
 | `-quiz reset confirmer` | Remet tous les scores à zéro (le groupe est conservé) |
 | `-quiz desactiver` | Met l'événement en pause |
 | `-duo dissoudre @x` | Dissout le duo d'un joueur |
+| `-quiz admin @x` | Donne les droits admin du quiz à quelqu'un (`-quiz admin retirer @x`, `-quiz admins` pour la liste), sans toucher à la configuration |
 
 ## Mise en route
 
